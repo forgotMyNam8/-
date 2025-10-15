@@ -1,0 +1,66 @@
+#весь ко запихнуть в класс и научить определять цифры нарисованный(через пэинт и онлайн)--ДЗ на 2 Балла
+
+#код с 30.09 продолжение
+
+import torch
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+import numpy as np
+
+X, y = load_digits(return_X_y= True)
+X_train, X_test, y_train, y_test= train_test_split(X,y)
+
+def activation(X):
+  return torch.sigmoid(X)
+
+#функция оошибки
+def loss(result, target):
+    f = 0
+    onehot_targets = onehot(target,10)
+    f= torch.sum((result-onehot_targets)**2)
+    return f
+def onehot(target, numberOfClaseses=10):
+    onehot_targets = torch.zeros(numberOfClaseses, dtype=torch.float32)#массив из нулей для сравнения
+    onehot_targets[int(target)]=1# на i позиции будет единица
+    return onehot_targets
+
+#функция производной
+def backward(x,y,result):
+    d_loss__d_a_out= 2.0*(result-y)
+    d_a_out_d_z_out=result*(1-result)# уже есть и правильно
+    d_z_out_d_w_out=x
+    tik=d_loss__d_a_out*d_a_out_d_z_out
+    return torch.outer(tik,x).T
+
+
+layers = [torch.rand(64,10, dtype=torch.float32)]
+
+X_train=torch.tensor(X_train, dtype=torch.float32)#по умолчанию идет float
+y_train=torch.tensor(y_train,dtype=torch.float32)#по умолчанию идет float
+
+for _ in range(10):#количество эпох
+    counter=0       #количество правильных ответов
+    for x,y in zip(X_train, y_train): #одна эпоха
+
+        result=x.clone().detach()
+        for layer in layers:
+            result = activation(result@layer)
+        pred_labels=int(result.argmax())
+
+        if(pred_labels==y):
+            counter+=1
+        my_loss=loss(result,y)
+        print(my_loss)
+        #my_loss = torch
+        #print(my_loss.backward())
+        #my_loss.backward()
+        #for layer in layers:
+         #   with torch.no_grad():
+                #print(layer.grad)
+          #      layer -= layer.grad*0.1
+        #my_loss.grad.zero_()
+        t =backward(x,onehot(y), result)#поменять веса layer
+        layers[0] -=t*0.1
+    print(layers[0][0][0])
+
+    print(counter/X_train.shape[0]) #сколько процентов угадал на тренировачных данных
